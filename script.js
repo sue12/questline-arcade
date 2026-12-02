@@ -4,6 +4,8 @@ let editingId = null;
 let xp = Number(localStorage.getItem('questline-xp-v2') || 0);
 let score = Number(localStorage.getItem('questline-score-v2') || 0);
 let coins = Number(localStorage.getItem('questline-coins-v2') || 0);
+const savedCompletedTasks = localStorage.getItem('questline-completed-tasks-v2');
+let completedTasks = savedCompletedTasks === null ? tasks.filter(task => task.done).length : Number(savedCompletedTasks) || 0;
 let dailyState = JSON.parse(localStorage.getItem('questline-dailies-v2') || 'null');
 let shopInventory = JSON.parse(localStorage.getItem('questline-shop-v2') || '{}') || {};
 let equippedSkin = localStorage.getItem('questline-equipped-skin-v2') || 'classic';
@@ -105,22 +107,31 @@ function playSfx(name) {
 
 function startMusic() {
   if (!audio.enabled || audio.musicTimer || !ensureAudio()) return;
-  const lead = [523, 0, 659, 784, 0, 659, 523, 392, 440, 0, 523, 659, 0, 523, 440, 392, 523, 0, 659, 784, 0, 988, 784, 659, 587, 0, 523, 440, 392, 440, 523, 0];
+  const lead = [659, 0, 784, 988, 0, 784, 659, 523, 587, 0, 659, 784, 0, 659, 587, 523, 659, 0, 784, 988, 0, 1175, 988, 784, 880, 0, 659, 587, 523, 587, 659, 0];
   const bass = [131, 131, 196, 175, 147, 147, 220, 196];
-  const arpeggio = [1047, 1319, 1568, 1319, 1175, 1480, 1760, 1480, 1047, 1319, 1568, 1319, 988, 1245, 1480, 1245];
+  const arpeggio = [1047, 1319, 1568, 1976, 1175, 1480, 1760, 2217, 1047, 1319, 1568, 1976, 988, 1245, 1480, 1976];
+  const counter = [0, 0, 392, 0, 440, 0, 523, 0, 0, 0, 440, 0, 523, 0, 587, 0, 0, 0, 523, 0, 587, 0, 659, 0, 0, 0, 587, 0, 659, 0, 784, 0];
   const chords = [[262, 330, 392], [220, 277, 330], [196, 247, 294], [220, 277, 349]];
   const tick = () => {
     if (!audio.enabled) return;
     const step = audio.musicStep % 32;
     const leadNote = lead[step];
-    if (leadNote) playTone(leadNote, 0.105, 'square', 0.07, 0, 'music');
-    if (step % 4 === 0) playTone(bass[Math.floor(step / 4)], 0.28, 'triangle', 0.07, 0, 'music');
-    if (step % 8 === 0) chords[Math.floor(step / 8)].forEach((note, index) => playTone(note, 0.48, 'sine', 0.02, index * 0.01, 'music'));
-    if (step % 2 === 0) playTone(arpeggio[Math.floor(step / 2)], 0.06, 'sawtooth', 0.022, 0, 'music');
-    if (step % 4 === 0) playNoise(0.026, 0.024, 0, 'music');
-    if (step % 4 === 2) playNoise(0.018, 0.012, 0, 'music');
+    if (leadNote) playTone(leadNote, 0.1, 'square', 0.078, 0, 'music');
+    if (step % 4 === 0) {
+      playTone(bass[Math.floor(step / 4)], 0.3, 'triangle', 0.085, 0, 'music');
+      playTone(82, 0.07, 'sine', 0.05, 0, 'music');
+    }
+    if (step % 8 === 0) {
+      chords[Math.floor(step / 8)].forEach((note, index) => playTone(note, 0.52, 'sine', 0.024, index * 0.01, 'music'));
+      playNoise(0.055, 0.035, 0, 'music');
+    }
+    if (step % 2 === 0) playTone(arpeggio[Math.floor(step / 2)], 0.07, 'sawtooth', 0.027, 0, 'music');
+    if (counter[step]) playTone(counter[step], 0.075, 'square', 0.035, 0, 'music');
+    if (step >= 16 && leadNote) playTone(leadNote * 2, 0.055, 'square', 0.026, 0, 'music');
+    if (step % 8 === 4) playNoise(0.045, 0.03, 0, 'music');
+    if (step % 2 === 1) playNoise(0.018, 0.015, 0, 'music');
     audio.musicStep += 1;
-    audio.musicTimer = setTimeout(tick, 140);
+    audio.musicTimer = setTimeout(tick, step % 2 === 0 ? 125 : 155);
   };
   tick();
 }
@@ -145,7 +156,7 @@ function ensureDailyState() {
   });
   return dailyState;
 }
-function save() { localStorage.setItem('questline-tasks-v2', JSON.stringify(tasks)); localStorage.setItem('questline-xp-v2', xp); localStorage.setItem('questline-score-v2', score); localStorage.setItem('questline-coins-v2', coins); localStorage.setItem('questline-dailies-v2', JSON.stringify(dailyState)); localStorage.setItem('questline-shop-v2', JSON.stringify(shopInventory)); localStorage.setItem('questline-equipped-skin-v2', equippedSkin); }
+function save() { localStorage.setItem('questline-tasks-v2', JSON.stringify(tasks)); localStorage.setItem('questline-xp-v2', xp); localStorage.setItem('questline-score-v2', score); localStorage.setItem('questline-coins-v2', coins); localStorage.setItem('questline-completed-tasks-v2', completedTasks); localStorage.setItem('questline-dailies-v2', JSON.stringify(dailyState)); localStorage.setItem('questline-shop-v2', JSON.stringify(shopInventory)); localStorage.setItem('questline-equipped-skin-v2', equippedSkin); }
 function renderDailyChallenges() {
   const state = ensureDailyState();
   $('#daily-date').textContent = new Date(`${state.date}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
@@ -204,10 +215,34 @@ function renderTasks() {
   $('#empty-state').hidden = filtered.length > 0;
   $('#task-count').textContent = tasks.filter(t => !t.done).length;
   $('#all-count').textContent = tasks.length; $('#open-count').textContent = tasks.filter(t => !t.done).length; $('#done-count').textContent = tasks.filter(t => t.done).length;
-  $('#xp-stat').textContent = xp.toLocaleString(); updateScoreDisplay();
+  $('#xp-stat').textContent = xp.toLocaleString(); $('#completed-stat').textContent = completedTasks.toLocaleString(); updateScoreDisplay();
   $('#xp-fill').style.width = `${Math.min(100, (xp % 1500) / 15)}%`;
   renderDailyChallenges();
   renderShop();
+  updateGameAvailability();
+}
+function hasOpenTasks() { return tasks.some(task => !task.done); }
+function updateGameAvailability() {
+  const canPlay = hasOpenTasks();
+  const startButton = $('#start-game');
+  const restartButton = $('#restart-game');
+  [startButton, restartButton].forEach(button => {
+    button.disabled = !canPlay;
+    button.setAttribute('aria-disabled', String(!canPlay));
+    button.title = canPlay ? '' : 'Add an open task before playing';
+  });
+  if (!canPlay && gameRunning) {
+    gameRunning = false;
+    stopMusic();
+    showGameOverlay('Add a task first', 'Create an open task before starting a run.', 'Start the game');
+    showToast('Add an open task before playing.');
+    return;
+  }
+  if (!canPlay && !gameRunning && !waitingForTask && !endTaskPending) {
+    showGameOverlay('Add a task first', 'Create an open task before starting a run.', 'Start the game');
+  } else if (canPlay && !gameRunning && !waitingForTask && !endTaskPending && $('#overlay-title').textContent === 'Add a task first') {
+    showGameOverlay('Ready when you are', 'Collect the dots and stay away from the ghosts.', 'Start the game');
+  }
 }
 function updateScoreDisplay() { $('#score-stat').textContent = score.toLocaleString(); $('#game-score').textContent = String(score).padStart(6, '0'); }
 function escapeHtml(text) { return text.replace(/[&<>'"]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[ch])); }
@@ -219,6 +254,7 @@ function completeTask(task, how = '') {
   if (how.trim()) task.completedHow = how.trim();
   xp += task.xp;
   score += task.xp;
+  completedTasks += 1;
   const completedTitle = task.title;
   save();
   renderTasks();
@@ -625,12 +661,12 @@ function step() {
 }
 
 function animate(t) { const tickRate = dash ? 150 : 260; if (t - lastTick > tickRate) { step(); lastTick = t; } drawGame(); requestAnimationFrame(animate); }
-function resumeAfterPendingTask(task) { if (!waitingForTask || task.id !== pendingTaskId || !task.done) return; waitingForTask = false; pendingTaskId = null; gameRunning = true; runStartedAt = performance.now(); survivalTaskTriggered = false; startMusic(); showToast('Your task is complete, so the run is continuing.'); }
+function resumeAfterPendingTask(task) { if (!waitingForTask || task.id !== pendingTaskId || !task.done) return; waitingForTask = false; pendingTaskId = null; if (!hasOpenTasks()) { gameRunning = false; stopMusic(); showGameOverlay('Add another task to play', 'Create an open task before starting a new run.', 'Start the game'); showToast('Add an open task before playing again.'); return; } gameRunning = true; runStartedAt = performance.now(); survivalTaskTriggered = false; startMusic(); showToast('Your task is complete, so the run is continuing.'); }
 function randomOpenTask() { const openTasks = tasks.filter(t => !t.done); return openTasks.length ? openTasks[Math.floor(Math.random() * openTasks.length)] : null; }
 function showUnlock(reason = 'All ghosts defeated') { const task = randomOpenTask(); if (!task) { showToast('All of your tasks are complete. Nice work.'); return; } stopMusic(); waitingForTask = true; gameRunning = false; pendingTaskId = task.id; $('#unlock-label').textContent = reason; $('#reward-xp').textContent = `${task.xp} XP`; $('#unlocked-task').textContent = task.title; $('#complete-dialog').showModal(); }
 function showEndTaskPrompt(reason) { const task = randomOpenTask(); if (!task) { showToast(`${reason}. There are no open tasks right now.`); return; } stopMusic(); gameRunning = false; if (endTaskWaitTimer) clearInterval(endTaskWaitTimer); endTaskId = task.id; endTaskPending = true; endTaskWaitRemaining = 10; $('#end-task-label').textContent = reason; $('#end-task-name').textContent = task.title; $('#end-task-finished').checked = false; $('#end-task-how').value = ''; $('#end-task-wait').textContent = `Please wait ${endTaskWaitRemaining} seconds before confirming.`; $('#end-task-confirm').disabled = true; document.body.classList.add('page-frozen'); $('#end-task-dialog').showModal(); endTaskWaitTimer = setInterval(() => { endTaskWaitRemaining -= 1; $('#end-task-wait').textContent = endTaskWaitRemaining > 0 ? `Please wait ${endTaskWaitRemaining} seconds before confirming.` : 'You can confirm the task now.'; updateEndTaskConfirm(); if (endTaskWaitRemaining <= 0) { clearInterval(endTaskWaitTimer); endTaskWaitTimer = null; } }, 1000); setTimeout(() => $('#end-task-how').focus(), 50); }
 function updateEndTaskConfirm() { $('#end-task-confirm').disabled = endTaskWaitRemaining > 0 || !($('#end-task-finished').checked && $('#end-task-how').value.trim()); }
-function startGame() { if (waitingForTask || endTaskPending) return; const useHuntChip = (shopInventory['hunt-chip'] || 0) > 0; resetGame(); if (useHuntChip) { shopInventory['hunt-chip'] -= 1; save(); } gameRunning = true; runStartedAt = performance.now(); hunt = false; ensureAudio(); playSfx('start'); startMusic(); if (useHuntChip) activateHuntMode(); const overlay = $('#game-overlay'); overlay.hidden = true; overlay.classList.add('is-hidden'); keyDir = { x: 1, y: 0 }; desiredDir = { x: 1, y: 0 }; canvas.focus(); drawGame(); }
+function startGame() { if (waitingForTask || endTaskPending) return; if (!hasOpenTasks()) { showGameOverlay('Add a task first', 'Create an open task before starting a run.', 'Start the game'); showToast('Add an open task before playing.'); return; } const useHuntChip = (shopInventory['hunt-chip'] || 0) > 0; score = 0; save(); renderTasks(); resetGame(); if (useHuntChip) { shopInventory['hunt-chip'] -= 1; save(); } gameRunning = true; runStartedAt = performance.now(); hunt = false; ensureAudio(); playSfx('start'); startMusic(); if (useHuntChip) activateHuntMode(); const overlay = $('#game-overlay'); overlay.hidden = true; overlay.classList.add('is-hidden'); keyDir = { x: 1, y: 0 }; desiredDir = { x: 1, y: 0 }; canvas.focus(); drawGame(); }
 $('#start-game').addEventListener('click',startGame);
 $('#restart-game').addEventListener('click',startGame);
 const directionMap={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
@@ -652,5 +688,5 @@ $('#focus-unlock').addEventListener('click',()=>{$('#complete-dialog').close();a
 $('#end-task-finished').addEventListener('change', updateEndTaskConfirm);
 $('#end-task-how').addEventListener('input', updateEndTaskConfirm);
 $('#end-task-dialog').addEventListener('cancel', (e) => { if (endTaskPending) e.preventDefault(); });
-$('#end-task-form').addEventListener('submit', (e) => { e.preventDefault(); const task = tasks.find(item => item.id === endTaskId); const how = $('#end-task-how').value.trim(); if (!endTaskPending || endTaskWaitRemaining > 0 || !task || !$('#end-task-finished').checked || !how) return; if (endTaskWaitTimer) clearInterval(endTaskWaitTimer); endTaskWaitTimer = null; completeTask(task, how); endTaskPending = false; endTaskId = null; endTaskWaitRemaining = 0; document.body.classList.remove('page-frozen'); $('#end-task-dialog').close(); showToast('The task is confirmed. Nice work.'); });
+$('#end-task-form').addEventListener('submit', (e) => { e.preventDefault(); const task = tasks.find(item => item.id === endTaskId); const how = $('#end-task-how').value.trim(); if (!endTaskPending || endTaskWaitRemaining > 0 || !task || !$('#end-task-finished').checked || !how) return; if (endTaskWaitTimer) clearInterval(endTaskWaitTimer); endTaskWaitTimer = null; completeTask(task, how); endTaskPending = false; endTaskId = null; endTaskWaitRemaining = 0; document.body.classList.remove('page-frozen'); $('#end-task-dialog').close(); updateGameAvailability(); showToast('The task is confirmed. Nice work.'); });
 resetGame();renderTasks();updateSoundButton();requestAnimationFrame(animate); setInterval(()=>{ $('#clock').textContent=new Date().toLocaleTimeString([], {hour12:false}); if (dailyState && dailyState.date !== localDateKey()) renderTasks(); },1000); $('#clock').textContent=new Date().toLocaleTimeString([], {hour12:false});
