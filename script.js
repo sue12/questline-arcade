@@ -622,8 +622,19 @@ function updateEndTaskConfirm() { $('#end-task-confirm').disabled = endTaskWaitR
 function startGame() { if (waitingForTask || endTaskPending) return; const useHuntChip = (shopInventory['hunt-chip'] || 0) > 0; resetGame(); if (useHuntChip) { shopInventory['hunt-chip'] -= 1; save(); } gameRunning = true; runStartedAt = performance.now(); hunt = false; ensureAudio(); playSfx('start'); startMusic(); if (useHuntChip) activateHuntMode(); const overlay = $('#game-overlay'); overlay.hidden = true; overlay.classList.add('is-hidden'); keyDir = { x: 1, y: 0 }; desiredDir = { x: 1, y: 0 }; canvas.focus(); drawGame(); }
 $('#start-game').addEventListener('click',startGame);
 $('#restart-game').addEventListener('click',startGame);
-const directionMap={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
-window.addEventListener('keydown',e=>{const d=directionMap[e.key.length===1?e.key.toLowerCase():e.key];if(d){e.preventDefault();desiredDir={x:d[0],y:d[1]}}});
+const directionMap={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
+function keyboardDirection(event) {
+  const key = event.code && directionMap[event.code] ? event.code : event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  return directionMap[key];
+}
+window.addEventListener('keydown', event => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+  const d = keyboardDirection(event);
+  if (!d) return;
+  event.preventDefault();
+  if (!gameRunning && !waitingForTask && !endTaskPending) startGame();
+  desiredDir = { x: d[0], y: d[1] };
+});
 document.querySelectorAll('[data-move]').forEach(button=>button.addEventListener('pointerdown',()=>{const d=directionMap[{up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'}[button.dataset.move]];desiredDir={x:d[0],y:d[1]};if(!gameRunning&&!waitingForTask&&!endTaskPending)startGame();}));
 $('#complete-dialog').addEventListener('cancel',(e)=>{if(waitingForTask)e.preventDefault();});
 $('#focus-unlock').addEventListener('click',()=>{$('#complete-dialog').close();activeFilter='all';document.querySelectorAll('.filter').forEach(button=>button.classList.toggle('active',button.dataset.filter==='all'));renderTasks();document.querySelector('#tasks-panel').scrollIntoView({behavior:'smooth'});showToast('Open the task and complete it to continue the run.');});
