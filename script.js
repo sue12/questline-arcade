@@ -14,10 +14,37 @@ const taskList = $('#task-list');
 const audio = { context: null, master: null, musicGain: null, musicTimer: null, musicStep: 0, enabled: localStorage.getItem('questline-sound-v2') !== 'off' };
 const DAILY_TEMPLATES = [
   { id: 'dot-sprint', type: 'pellet', title: 'Dot sprint', description: 'Collect 35 pellets during the arcade run.', target: 35, rewardXp: 150, rewardCoins: 45 },
+  { id: 'pellet-pilgrim', type: 'pellet', title: 'Pellet pilgrim', description: 'Collect 75 pellets across your runs.', target: 75, rewardXp: 225, rewardCoins: 65 },
+  { id: 'maze-muncher', type: 'pellet', title: 'Maze muncher', description: 'Collect 120 pellets before the day ends.', target: 120, rewardXp: 300, rewardCoins: 90 },
+  { id: 'dot-devourer', type: 'pellet', title: 'Dot devourer', description: 'Collect 200 pellets for the high score board.', target: 200, rewardXp: 425, rewardCoins: 125 },
   { id: 'ghost-hunt', type: 'ghost', title: 'Ghost hunt', description: 'Defeat two ghosts during a run.', target: 2, rewardXp: 200, rewardCoins: 60 },
+  { id: 'ghost-buster', type: 'ghost', title: 'Ghost buster', description: 'Defeat four ghosts while powered up.', target: 4, rewardXp: 300, rewardCoins: 90 },
+  { id: 'phantom-patrol', type: 'ghost', title: 'Phantom patrol', description: 'Defeat six ghosts before the day ends.', target: 6, rewardXp: 425, rewardCoins: 125 },
   { id: 'power-play', type: 'power', title: 'Power play', description: 'Collect two power-ups during a run.', target: 2, rewardXp: 125, rewardCoins: 40 },
+  { id: 'power-collector', type: 'power', title: 'Power collector', description: 'Collect four power-ups across your runs.', target: 4, rewardXp: 250, rewardCoins: 75 },
+  { id: 'power-hoarder', type: 'power', title: 'Power hoarder', description: 'Collect seven power-ups for a huge boost.', target: 7, rewardXp: 400, rewardCoins: 115 },
+  { id: 'hunt-mode', type: 'hunt', title: 'Hunt mode', description: 'Grab a Hunt power-up and turn the tables.', target: 1, rewardXp: 150, rewardCoins: 45 },
   { id: 'score-chaser', type: 'score', title: 'Score chaser', description: 'Earn 1,000 arcade points.', target: 1000, rewardXp: 175, rewardCoins: 55 },
-  { id: 'survivor', type: 'survive', title: 'Survivor', description: 'Stay in the run for 60 seconds.', target: 60, rewardXp: 225, rewardCoins: 70 }
+  { id: 'high-roller', type: 'score', title: 'High roller', description: 'Earn 2,500 arcade points in your runs.', target: 2500, rewardXp: 300, rewardCoins: 90 },
+  { id: 'arcade-legend', type: 'score', title: 'Arcade legend', description: 'Earn 5,000 arcade points before midnight.', target: 5000, rewardXp: 500, rewardCoins: 150 },
+  { id: 'survivor', type: 'survive', title: 'Survivor', description: 'Stay in the run for 60 seconds.', target: 60, rewardXp: 225, rewardCoins: 70 },
+  { id: 'endurance-run', type: 'survive', title: 'Endurance run', description: 'Stay alive for two minutes in the maze.', target: 120, rewardXp: 350, rewardCoins: 105 },
+  { id: 'marathon-maze', type: 'survive', title: 'Marathon maze', description: 'Survive for three minutes across the arcade.', target: 180, rewardXp: 500, rewardCoins: 150 },
+  { id: 'first-step', type: 'run', title: 'First step', description: 'Start one arcade run today.', target: 1, rewardXp: 75, rewardCoins: 25 },
+  { id: 'repeat-player', type: 'run', title: 'Repeat player', description: 'Start three arcade runs today.', target: 3, rewardXp: 200, rewardCoins: 60 },
+  { id: 'daily-grinder', type: 'run', title: 'Daily grinder', description: 'Start five arcade runs before midnight.', target: 5, rewardXp: 325, rewardCoins: 95 },
+  { id: 'dash-and-go', type: 'dash', title: 'Dash and go', description: 'Collect a Dash power-up.', target: 1, rewardXp: 125, rewardCoins: 40 },
+  { id: 'dash-specialist', type: 'dash', title: 'Dash specialist', description: 'Use Dash Mode three times.', target: 3, rewardXp: 275, rewardCoins: 80 },
+  { id: 'freeze-frame', type: 'freeze', title: 'Freeze frame', description: 'Collect a Freeze Field power-up.', target: 1, rewardXp: 125, rewardCoins: 40 },
+  { id: 'cold-operator', type: 'freeze', title: 'Cold operator', description: 'Use Freeze Field three times.', target: 3, rewardXp: 275, rewardCoins: 80 },
+  { id: 'double-trouble', type: 'double', title: 'Double trouble', description: 'Collect a Double Score power-up.', target: 1, rewardXp: 125, rewardCoins: 40 },
+  { id: 'double-down', type: 'double', title: 'Double down', description: 'Activate Double Score three times.', target: 3, rewardXp: 275, rewardCoins: 80 },
+  { id: 'beast-mode', type: 'beast', title: 'Beast mode', description: 'Trigger Beast Mode once.', target: 1, rewardXp: 200, rewardCoins: 60 },
+  { id: 'beast-tamer', type: 'beast', title: 'Beast tamer', description: 'Trigger Beast Mode twice today.', target: 2, rewardXp: 350, rewardCoins: 105 },
+  { id: 'level-clear', type: 'level-clear', title: 'Level clearer', description: 'Clear a full maze by eating every pellet.', target: 1, rewardXp: 300, rewardCoins: 90 },
+  { id: 'clear-master', type: 'level-clear', title: 'Clear master', description: 'Clear three full mazes before midnight.', target: 3, rewardXp: 600, rewardCoins: 180 },
+  { id: 'ghost-squad', type: 'squad-clear', title: 'Ghost squad', description: 'Defeat every ghost in a single run.', target: 1, rewardXp: 350, rewardCoins: 105 },
+  { id: 'ghost-exterminator', type: 'squad-clear', title: 'Ghost exterminator', description: 'Defeat every ghost in two separate runs.', target: 2, rewardXp: 650, rewardCoins: 195 }
 ];
 const SHOP_ITEMS = [
   { id: 'xp-cache', title: 'XP cache', description: 'Bank 100 XP immediately.', cost: 100 },
@@ -147,7 +174,7 @@ function ensureDailyState() {
   const today = localDateKey();
   if (!dailyState || dailyState.date !== today) {
     const seed = [...today].reduce((total, character) => total + character.charCodeAt(0), 0);
-    dailyState = { date: today, challenges: Array.from({ length: 3 }, (_, index) => ({ ...DAILY_TEMPLATES[(seed + index) % DAILY_TEMPLATES.length], progress: 0, done: false })) };
+    dailyState = { date: today, challenges: Array.from({ length: 3 }, (_, index) => ({ ...DAILY_TEMPLATES[(seed + index * 7) % DAILY_TEMPLATES.length], progress: 0, done: false })) };
     save();
   }
   dailyState.challenges.forEach(challenge => {
