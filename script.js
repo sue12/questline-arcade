@@ -204,11 +204,12 @@ function renderTasks() {
   $('#empty-state').hidden = filtered.length > 0;
   $('#task-count').textContent = tasks.filter(t => !t.done).length;
   $('#all-count').textContent = tasks.length; $('#open-count').textContent = tasks.filter(t => !t.done).length; $('#done-count').textContent = tasks.filter(t => t.done).length;
-  $('#xp-stat').textContent = xp.toLocaleString(); $('#score-stat').textContent = score.toLocaleString(); $('#game-score').textContent = String(score).padStart(6, '0');
+  $('#xp-stat').textContent = xp.toLocaleString(); updateScoreDisplay();
   $('#xp-fill').style.width = `${Math.min(100, (xp % 1500) / 15)}%`;
   renderDailyChallenges();
   renderShop();
 }
+function updateScoreDisplay() { $('#score-stat').textContent = score.toLocaleString(); $('#game-score').textContent = String(score).padStart(6, '0'); }
 function escapeHtml(text) { return text.replace(/[&<>'"]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[ch])); }
 function openTaskDialog(task) { editingId = task?.id || null; $('#dialog-title').textContent = editingId ? 'Edit the task' : 'Add a task'; $('#task-id').value = editingId || ''; $('#task-title').value = task?.title || ''; $('#task-tag').value = task?.tag || 'Focus'; $('#task-xp').value = task?.xp || 100; $('#task-dialog').showModal(); setTimeout(() => $('#task-title').focus(), 50); }
 function completeTask(task, how = '') {
@@ -219,7 +220,6 @@ function completeTask(task, how = '') {
   xp += task.xp;
   score += task.xp;
   const completedTitle = task.title;
-  tasks = tasks.filter(item => item.id !== task.id);
   save();
   renderTasks();
   playSfx('task');
@@ -228,7 +228,7 @@ function completeTask(task, how = '') {
 }
 
 $('#add-task').addEventListener('click', () => openTaskDialog());
-$('#task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = $('#task-title').value.trim(); if (!title) return; const data = { title, tag: $('#task-tag').value, xp: Number($('#task-xp').value) }; if (editingId) Object.assign(tasks.find(t => t.id === editingId), data); else tasks.unshift({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), ...data, done: false }); save(); renderTasks(); $('#task-dialog').close(); });
+$('#task-form').addEventListener('submit', (e) => { if (e.submitter?.value === 'cancel') { e.preventDefault(); $('#task-dialog').close('cancel'); return; } e.preventDefault(); const title = $('#task-title').value.trim(); if (!title) return; const data = { title, tag: $('#task-tag').value, xp: Number($('#task-xp').value) }; if (editingId) Object.assign(tasks.find(t => t.id === editingId), data); else tasks.unshift({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), ...data, done: false }); save(); renderTasks(); $('#task-dialog').close(); });
 document.querySelectorAll('.filter').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('.filter').forEach(b => b.classList.remove('active')); btn.classList.add('active'); activeFilter = btn.dataset.filter; renderTasks(); }));
 taskList.addEventListener('click', (e) => { const row = e.target.closest('.task-row'); if (!row) return; const task = tasks.find(t => t.id === row.dataset.id); if (e.target.closest('.task-check')) { if (task.done) { task.done = false; delete task.completedAt; delete task.completedHow; save(); renderTasks(); showToast('This task is active again.'); } else completeTask(task); } else if (e.target.closest('.edit-task')) openTaskDialog(task); else if (e.target.closest('.delete-task')) { if (task.id === pendingTaskId) { showToast('Complete the task before removing it.'); return; } tasks = tasks.filter(t => t.id !== task.id); save(); renderTasks(); } });
 $('#shop-list').addEventListener('click', (e) => { const button = e.target.closest('[data-shop-id]'); if (button) buyShopItem(button.dataset.shopId); });
@@ -521,6 +521,7 @@ function resolveCollisions() {
       playSfx('ghost');
       const reward = doubleScore ? 500 : 250;
       score += reward;
+      updateScoreDisplay();
       recordDailyProgress('ghost', 1);
       save();
       renderTasks();
@@ -578,11 +579,20 @@ function step() {
   }
 
   const atePellet = pellets.some(pellet => pellet.x === player.x && pellet.y === player.y);
-  if (atePellet) { playSfx('pellet'); recordDailyProgress('pellet', 1); }
+  if (atePellet) {
+    score += doubleScore ? 20 : 10;
+    updateScoreDisplay();
+    save();
+    playSfx('pellet');
+    recordDailyProgress('pellet', 1);
+  }
   pellets = pellets.filter(pellet => !(pellet.x === player.x && pellet.y === player.y));
   const powerUp = powerPellets.find(item => !item.eaten && sameTile(item, player));
   if (powerUp) {
     powerUp.eaten = true;
+    score += doubleScore ? 100 : 50;
+    updateScoreDisplay();
+    save();
     activatePowerUp(powerUp);
     recordDailyProgress('power', 1);
   }
@@ -604,6 +614,7 @@ function step() {
     stopMusic();
     playSfx('clear');
     score += 500;
+    updateScoreDisplay();
     recordDailyProgress('score', 500);
     save();
     renderTasks();
